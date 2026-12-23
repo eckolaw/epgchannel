@@ -37,7 +37,7 @@ plugin.video.epgchannel/
 ### `addon.xml`
 ```xml
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.video.epgchannel" name="EPG Channel" version="0.1.1" provider-name="Jason">
+<addon id="plugin.video.epgchannel" name="EPG Channel" version="0.1.1" provider-name="eckolaw">
   <requires>
     <import addon="xbmc.python" version="3.0.1"/>
   </requires>
