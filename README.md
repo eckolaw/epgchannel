@@ -120,3 +120,4 @@ Open **Add-ons** -> **Video add-ons** -> right-click (or long-press) **EPG Chann
 * **PVR channel fails to play after renaming or updating the add-on folder:** Re-run **Build / Export M3U** inside the add-on so `channels.m3u` updates its `plugin://` URLs to the active add-on ID, then reload PVR IPTV Simple Client.
 * **Missing items play a random video without genre matching:** Confirm that your Kodi library items have genres scraped (check *Information* on a movie or TV show in Kodi) and that at least one title in the channel's XMLTV schedule exists in your library to seed the channel's genre.
 * **Check logs for errors:** Inspect `~/.kodi/temp/kodi.log` for any `[epgchannel]` messages or Python tracebacks.
+
