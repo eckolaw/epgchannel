@@ -72,13 +72,13 @@ plugin.video.epgchannel/
    ```bash
    cd ~/.kodi/addons
    rm -rf plugin.video.epgchannel/__pycache__
-   zip -r ~/plugin.video.epgchannel-0.1.1.zip plugin.video.epgchannel
+   zip -r ~/plugin.video.epgchannel.zip plugin.video.epgchannel
    ```
 2. **Enable Unknown Sources in Kodi:**
    * Open Kodi -> **Settings** (gear icon) -> **System** -> **Add-ons** -> enable **Unknown sources**.
 3. **Install from Zip:**
    * Go to **Add-ons** -> **Install from zip file** (package icon at top-left).
-   * Browse to `plugin.video.epgchannel-0.1.1.zip` and select it.
+   * Browse to `plugin.video.epgchannel.zip` and select it.
    * Wait for the **"EPG Channel Add-on installed"** notification.
 
 ### Method 2: Direct Manual Deployment (Linux / LibreELEC / CoreELEC)
