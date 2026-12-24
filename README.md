@@ -19,6 +19,9 @@ A Kodi video add-on that turns an XMLTV EPG feed and your local Kodi Video Libra
 4. **PVR IPTV Simple Client** *(optional)*: Required only if you want your channels inside Kodi's native **TV** guide.
 
 ---
+## What has been tested:
+1. Tested custom built EPG from https://www.open-epg.com/ with free editor. Channels show up and replacements for show/movie not found function correctly.
+2. If you use tunarr, the EPG xml file url has been tested and works very well since this is built on the current library content.
 
 ## Add-on Directory Structure
 Ensure your add-on folder follows Kodi's standard structure before zipping or copying:
