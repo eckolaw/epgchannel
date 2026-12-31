@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <settings>
-  <category label="General">
-    <setting id="epg_url" type="text" label="XMLTV EPG URL or Path" default="" />
-    <setting id="m3u_dir" type="folder" label="M3U Output Folder (Optional)" default="" />
-  </category>
+    <category label="General">
+        <setting id="epg_url" type="text" label="XMLTV EPG URL or Path" default="" />
+        <setting id="m3u_dir" type="folder" label="M3U Output Folder (Optional)" default="" />
+        <setting type="sep" />
+        <setting type="action" label="Custom Library EPG Builder..." action="RunPlugin(plugin://plugin.video.epgchannel/?action=builder)" />
+    </category>
 </settings>
