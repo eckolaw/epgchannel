@@ -32,6 +32,7 @@ Ensure your add-on folder follows Kodi's standard structure before zipping or co
 plugin.video.epgchannel/
 ├── addon.xml
 ├── default.py
+├── generator.py
 ├── README.md
 ├── icon.png          (optional)
 ├── fanart.jpg        (optional)
