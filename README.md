@@ -10,6 +10,28 @@ A Kodi video add-on that turns an XMLTV EPG feed and your local Kodi Video Libra
 * **Smart Genre-Matched Fallback:** If a scheduled movie or TV episode is missing from your Kodi library, the add-on automatically substitutes a random title from your library matching the channel's media type (movie vs. TV episode) and the genre of the last matched program.
 * **Watch-State Preservation:** Saves your original playcount and resume point before playback and restores them afterward so live channel surfing does not alter your library progress.
 
+# Built-in Custom Library EPG Builder (Optional)
+
+If you do not use an external XMLTV generator like Tunarr or Open-EPG, you can build custom 24-hour XMLTV schedules and M3U playlists directly from your local Kodi Video Library using the built-in **Custom Library EPG Builder**.
+
+#### Features
+- **Interactive Filter Wizard:** Create virtual TV and movie channels directly from the Kodi UI without manually editing XML or JSON files.
+- **Granular Library Filtering:** Filter channels by **Content Type** (Movies Only, TV Shows Only, or Both), **Genres**, **Release Year Range** (minimum/maximum year), and **Studios / Networks**.
+- **Automatic Metadata Discovery:** Scans your Kodi database via JSON-RPC so you can multi-select from the exact genres and studios present in your library.
+- **One-Click Export & Auto-Bind:** Generates `custom_epg.xml` and `channels.m3u` into your configured `m3u_dir` (or `special://profile/addon_data/plugin.video.epgchannel/` by default) and automatically points `epg_url` to the newly generated XMLTV file.
+
+#### How to Create Custom Channels
+1. Open **EPG Channel** and select **Custom Library EPG Builder...** at the top of the menu (or launch it from **Add-on Settings -> General -> Custom Library EPG Builder...**).
+2. Select **1. Create Custom Channel (Genre / Year / Studio)** and follow the on-screen prompts:
+   - Enter a **Channel Name** (e.g., `90s Sci-Fi` or `Saturday Cartoons`).
+   - Choose **Movies Only**, **TV Shows Only**, or **Both**.
+   - Multi-select any **Genres**, set an optional **Year Range**, and multi-select any **Studios / Networks** (leave any filter blank to include all).
+   - Review the live library match count and confirm to save.
+3. Repeat step 2 for as many channels as you want (channel rules are saved to `custom_channels.json` in your addon profile directory).
+4. Select **3. Generate & Export Custom EPG + M3U** to build your 24-hour schedule. Your custom channels will immediately appear in the add-on's channel list and can be loaded into **PVR IPTV Simple Client** using the exported `custom_epg.xml` and `channels.m3u` files.
+
+> **Tip:** To switch back to an external Tunarr or Open-EPG feed at any time, simply enter that URL in **Add-on Settings -> XMLTV EPG URL or Path (`epg_url`)** and select **Export Channels for Kodi Live TV / PVR**.
+
 ---
 
 ## Prerequisites
