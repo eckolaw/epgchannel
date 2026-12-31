@@ -9,6 +9,8 @@ import threading
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+import re
+import generator
 
 import xbmc
 import xbmcaddon
@@ -183,22 +185,62 @@ def build_library_index():
         )
     return index
 
-def match_media(prog_title, sub_title, library_index):
-    needle = prog_title.lower().strip()
-    sub_needle = sub_title.lower().strip()
+def _normalize(text):
+    if not text:
+        return ""
+    text = re.sub(r"\(\d{4}\)", "", text.lower())
+    text = re.sub(r"[^\w\s]", "", text)
+    return " ".join(text.split())
 
+def match_media(prog_title, sub_title, library_index):
+    needle = _normalize(prog_title)
+    sub_needle = _normalize(sub_title)
+    if not needle:
+        return None
+
+    # CASE A: EPG has a sub-title -> This is definitely a TV episode. NEVER match a movie.
     if sub_needle:
+        show_episodes = [
+            item for item in library_index
+            if item["media_type"] == "episode" and _normalize(item["show"]) == needle
+        ]
+        # 1. Exact episode title match within the series
+        for item in show_episodes:
+            if _normalize(item["title"]) == sub_needle:
+                return item
+        # 2. Partial episode title match within the series
+        for item in show_episodes:
+            if sub_needle in _normalize(item["title"]):
+                return item
+        # 3. Series is in library, specific episode missing -> pick any episode from that series
+        if show_episodes:
+            return random.choice(show_episodes)
+
+        # Series is NOT in library at all -> return None so resolve_next_item triggers episode genre fallback
+        return None
+
+    # CASE B: No sub-title in EPG -> Could be a Movie or a TV Show without episode metadata
+    # 1. Exact match on TV Show name first
+    for item in library_index:
+        if item["media_type"] == "episode" and _normalize(item["show"]) == needle:
+            return item
+
+    # 2. Exact match on Movie title
+    for item in library_index:
+        if item["media_type"] == "movie" and _normalize(item["title"]) == needle:
+            return item
+
+    # 3. Partial match on TV Show name (only if needle is long enough to avoid false positives)
+    if len(needle) >= 6:
         for item in library_index:
-            if needle == item["show"] and sub_needle in item["title"]:
+            if item["media_type"] == "episode" and needle in _normalize(item["show"]):
                 return item
 
-    for item in library_index:
-        if needle == item["title"] or needle == item["show"]:
-            return item
-
-    for item in library_index:
-        if needle and (needle in item["title"] or needle in item["show"]):
-            return item
+    # 4. Partial match on Movie title (only if needle is long enough)
+    if len(needle) >= 6:
+        for item in library_index:
+            if item["media_type"] == "movie" and needle in _normalize(item["title"]):
+                return item
 
     return None
 
@@ -344,36 +386,56 @@ def restore_item_state(media_type, dbid, state):
 
 
 def list_channels():
-    xbmc.log(f"[epgchannel] Starting list_channels, EPG_SOURCE={EPG_SOURCE!r}", xbmc.LOGWARNING)
+    epg_source = ADDON.getSetting("epg_url").strip() or EPG_SOURCE
+    xbmc.log(f"[epgchannel] Starting list_channels, EPG_SOURCE={epg_source!r}", xbmc.LOGWARNING)
+
+    # 1. Always show Custom Library EPG Builder at the top (even if no EPG is loaded yet)
+    builder_url = f"{BASE_URL}?{urllib.parse.urlencode({'action': 'builder'})}"
+    builder_li = xbmcgui.ListItem(
+        label="[B][COLOR lime]Custom Library EPG Builder...[/COLOR][/B]"
+    )
+    xbmcplugin.addDirectoryItem(HANDLE, builder_url, builder_li, isFolder=False)
+
+    # 2. Load the active EPG (if configured)
+    if not epg_source:
+        xbmcgui.Dialog().notification(
+            "EPG Channel",
+            "Select 'Custom Library EPG Builder' or set an EPG URL in Settings",
+            xbmcgui.NOTIFICATION_INFO,
+        )
+        xbmcplugin.endOfDirectory(HANDLE)
+        return
+
     now_utc = datetime.datetime.now(datetime.timezone.utc)
     try:
-        root = load_epg(EPG_SOURCE)
+        root = load_epg(epg_source)
     except Exception as exc:
         xbmc.log(f"[epgchannel] EPG load failed: {exc}", xbmc.LOGWARNING)
         xbmcgui.Dialog().notification("EPG Channel", f"Failed to load EPG: {exc}", xbmcgui.NOTIFICATION_ERROR)
-        xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
+        xbmcplugin.endOfDirectory(HANDLE)
         return
 
     channels = root.findall("channel")
     xbmc.log(f"[epgchannel] Loaded XML root={root.tag!r}, channels={len(channels)}", xbmc.LOGWARNING)
     if not channels:
         xbmcgui.Dialog().notification("EPG Channel", "No <channel> tags found in XMLTV", xbmcgui.NOTIFICATION_WARNING)
-        xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
+        xbmcplugin.endOfDirectory(HANDLE)
         return
 
+    # 3. Guide & Export menu items
     guide_url = f"{BASE_URL}?{urllib.parse.urlencode({'action': 'full_guide'})}"
     guide_li = xbmcgui.ListItem(
         label="[B][COLOR cyan]TV Guide \u2014 All Channels (Now & Next)[/COLOR][/B]"
     )
     xbmcplugin.addDirectoryItem(HANDLE, guide_url, guide_li, isFolder=True)
-        # Inside list_channels(), right after adding guide_li:
+
     m3u_url = f"{BASE_URL}?{urllib.parse.urlencode({'action': 'build_m3u'})}"
     m3u_li = xbmcgui.ListItem(
         label="[B][COLOR yellow]Export Channels for Kodi Live TV / PVR[/COLOR][/B]"
     )
     xbmcplugin.addDirectoryItem(HANDLE, m3u_url, m3u_li, isFolder=False)
 
-
+    # 4. Channel list
     library_index = build_library_index()
 
     for ch in channels:
@@ -407,7 +469,7 @@ def list_channels():
             plot_lines.append(line)
 
         li = xbmcgui.ListItem(label=f"[B]{cname}[/B] \u2014 {status}")
-        li.setInfo("video", {"title": cname, "plot": "\u005cn".join(plot_lines)})
+        li.setInfo("video", {"title": cname, "plot": "\n".join(plot_lines)})
         if cicon:
             li.setArt({"thumb": cicon, "icon": cicon})
 
@@ -559,6 +621,14 @@ def show_full_guide():
                 )
             else:
                 xbmcplugin.addDirectoryItem(HANDLE, "", li, isFolder=False)
+            # Add Custom Library EPG Builder menu item
+            builder_li = xbmcgui.ListItem(label="[B]Custom Library EPG Builder...[/B]")
+            xbmcplugin.addDirectoryItem(
+                handle=int(ARGV[1]),
+                url=f"plugin://{ADDON.getAddonInfo('id')}/?action=builder",
+                listitem=builder_li,
+                isFolder=False,
+            )
 
         xbmcplugin.endOfDirectory(HANDLE)
 
@@ -836,8 +906,13 @@ def router():
         show_full_guide()
     elif action == "build_m3u":
         generate_m3u()
+    elif action == "builder":
+        generator.open_builder_menu()
+        if len(ARGV) > 1 and int(ARGV[1]) >= 0:
+            xbmc.executebuiltin("Container.Refresh")
     else:
         list_channels()
+
 
 
 router()
